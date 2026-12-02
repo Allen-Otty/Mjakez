@@ -17,4 +17,9 @@ urlpatterns = [
     path("api/v1/", include("apps.tenancy.urls")),
     path("api/v1/", include("apps.services.urls")),
     path("api/v1/", include("apps.tenant_requests.urls")),
+    path("api/v1/", include("apps.callcenter.urls")),
+    path("api/v1/", include("apps.payments.urls")),
+    path("api/v1/", include("apps.orders.urls")),
+    path("api/v1/", include("apps.messaging.urls")),
+    path("api/v1/", include("apps.adminops.urls")),
 ]

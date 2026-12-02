@@ -52,7 +52,7 @@ describe("skeleton loaders", () => {
   });
   it("announces the number of results politely", async () => {
     renderAt("/explore");
-    expect(await screen.findByText("4 homes found")).toBeInTheDocument();
+    expect(await screen.findByText("12 homes found")).toBeInTheDocument();
   });
 });
 
@@ -60,16 +60,16 @@ describe("explore filters", () => {
   it("filters by maximum rent and explains when nothing matches", async () => {
     const user = userEvent.setup();
     renderAt("/explore");
-    await screen.findByText("4 homes found");
+    await screen.findByText("12 homes found");
     await user.type(screen.getByLabelText("Maximum rent (KES)"), "10000");
-    expect(await screen.findByText("1 homes found")).toBeInTheDocument();
+    expect(await screen.findByText("3 homes found")).toBeInTheDocument();
     await user.clear(screen.getByLabelText("Maximum rent (KES)"));
     await user.type(screen.getByLabelText("Maximum rent (KES)"), "100");
     expect(await screen.findByText(/No homes match these filters/)).toBeInTheDocument();
   });
   it("list/map toggle exposes its state with aria-pressed", async () => {
     renderAt("/explore");
-    await screen.findByText("4 homes found");
+    await screen.findByText("12 homes found");
     expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "false");
   });
@@ -114,8 +114,9 @@ describe("forms", () => {
     await user.click(screen.getByLabelText(/agree to be contacted/i));
     expect(submit).toBeEnabled();
     await user.click(submit);
-    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
-    expect(screen.getByText(/amina@example.com/)).toBeInTheDocument();
+    // Demo mode: the account is created and the person is signed straight in (no email step).
+    expect(screen.queryByRole("heading", { name: "Check your email" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Create account" })).not.toBeInTheDocument());
   });
   it("request a home asks you to sign in first, with a clear link", async () => {
     renderAt("/request");
@@ -140,9 +141,9 @@ describe("landlord screens", () => {
   it("overview shows skeleton stats, then numbers; statuses use words and icons, not colour alone", async () => {
     signedInAs("landlord");
     const { container } = renderAt("/manage");
-    await screen.findByText("Rent collected");
+    await screen.findByText("CURRENT MONTH REVENUE");
     expect(await axe(container)).toHaveNoViolations();
-    const tag = screen.getByText("Overdue");
+    const tag = screen.getAllByText("Overdue").find((el) => el.closest(".tag"))!;
     expect(tag.closest(".tag")?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
   it("rent page: recording a payment uses labelled fields and updates the status", async () => {
@@ -159,7 +160,7 @@ describe("landlord screens", () => {
     signedInAs("landlord");
     const { container } = renderAt("/manage/repairs");
     await screen.findByText("Leaky faucet");
-    expect(screen.getByLabelText("Assign vendor")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Assign vendor").length).toBeGreaterThan(0);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
@@ -174,8 +175,8 @@ describe("services and land", () => {
   it("land page shows Verified with an icon and words, and Not verified clearly", async () => {
     renderAt("/land");
     await screen.findByText("Quarter acre, Kitengela");
-    expect(screen.getByText("Verified")).toBeInTheDocument();
-    expect(screen.getByText("Not verified")).toBeInTheDocument();
+    expect(screen.getAllByText("Verified").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not verified").length).toBeGreaterThan(0);
   });
 });
 
@@ -183,5 +184,43 @@ describe("translations", () => {
   it("every English string has a Kiswahili one", async () => {
     const mod = await import("./lib/i18n");
     expect(mod).toBeTruthy(); // types already force the same keys; this guards empty strings
+  });
+});
+
+describe("new app screens", () => {
+  it("landlord can add a property with a unit, and it shows in their list", async () => {
+    signedInAs("landlord");
+    const user = userEvent.setup();
+    const { container } = renderAt("/manage/properties/new");
+    await user.type(await screen.findByLabelText(/Property name/), "Sunrise Court");
+    await user.type(screen.getByLabelText(/Estate or area/), "Kilimani");
+    await user.type(screen.getByLabelText(/Latitude/), "-1.29");
+    await user.type(screen.getByLabelText(/Longitude/), "36.78");
+    await user.type(screen.getByLabelText(/Unit name or number/), "A1");
+    await user.type(screen.getByLabelText(/Monthly rent/), "30000");
+    expect(await axe(container)).toHaveNoViolations();
+    await user.click(screen.getByRole("button", { name: "Publish listing" }));
+    expect(await screen.findByText(/Property saved/)).toBeInTheDocument();
+  });
+  it.each([["tenant", "/mpesa", "M-Pesa Hub"], ["tenant", "/account", "Account hub"], ["tenant", "/workspaces", "Switch workspace"], ["tenant", "/chat", "Mzee J. Ambani"], ["provider", "/pro", "Pro workspace"], ["admin", "/admin", "Admin dashboard"], ["landlord", "/mpesa", "M-Pesa"]])("%s %s renders with no axe violations", async (role, path, heading) => {
+    signedInAs(role);
+    const { container } = renderAt(path);
+    await screen.findByRole("heading", { name: heading });
+    if (path === "/pro" || path === "/admin" || path === "/chat") await screen.findAllByText(/./);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+  it("the bottom tabs follow the role", async () => {
+    signedInAs("landlord");
+    renderAt("/manage");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Discover", "Services", "M-Pesa", "Account"]);
+  });
+  it("switching role in demo goes to that workspace", async () => {
+    signedInAs("tenant");
+    const user = userEvent.setup();
+    renderAt("/workspaces");
+    const cards = await screen.findAllByRole("button", { name: "Unlock" });
+    await user.click(cards[0]);
+    expect(await screen.findByRole("heading", { name: "Admin dashboard" })).toBeInTheDocument();
   });
 });

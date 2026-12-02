@@ -1,0 +1,3 @@
+# Makao consolidation
+
+Canonical repo: Allen-Otty/Mjakez. Imported backend and React UI from rental-system main at 6c023f5bf650e0950ca790560da6dd4b1e88e5c3. Vercel must set Root Directory to web and VITE_API_URL to the confirmed Makao API URL; do not set VITE_DEMO=1. Render blueprint preserves persistent storage and requires SMTP and Redis settings. Mock payments must not be accepted as real money. Do not migrate or delete live data before database inventory, backups, restore rehearsal, feature parity, staging and cutover approval. Legacy root RentSwipe files remain until verified retirement. CI must pass before merge. PR #8 theme changes were reported merged but not present in the observed source main head; verify separately.

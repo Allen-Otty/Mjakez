@@ -14,7 +14,25 @@ services:
       - key: ALLOWED_HOSTS
         value: rental-api.onrender.com
       - key: CORS_ALLOWED_ORIGINS
-        value: https://rental-system-lime.vercel.app
+        value: https://mjakez.vercel.app
+      - key: FRONTEND_URL
+        value: https://mjakez.vercel.app
+      - key: REDIS_URL
+        sync: false
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: MPESA_BACKEND
+        value: mock
+      - key: PAYOUT_BACKEND
+        value: mock
       - key: SMS_BACKEND
         value: africastalking
       - key: AT_USERNAME
